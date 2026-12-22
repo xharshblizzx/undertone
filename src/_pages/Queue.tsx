@@ -255,12 +255,12 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
             <div className="mt-4 w-full mx-auto liquid-glass chat-container p-4 flex flex-col">
             <div className="flex-1 overflow-y-auto mb-3 p-3 rounded-lg bg-white/10 backdrop-blur-md max-h-64 min-h-[120px] glass-content border border-white/20 shadow-lg">
               {chatMessages.length === 0 ? (
-                <div className="text-sm text-gray-600 text-center mt-8">
+                <div className="text-sm text-white/60 text-center mt-8">
                   💬 Chat with {currentModel.provider === "ollama" ? "🏠" : "☁️"} {currentModel.model}
                   <br />
-                  <span className="text-xs text-gray-500">Take a screenshot (Cmd+H) for automatic analysis</span>
+                  <span className="text-xs text-white/40">Take a screenshot (Cmd+H) for automatic analysis</span>
                   <br />
-                  <span className="text-xs text-gray-500">Click ⚙️ Models to switch AI providers</span>
+                  <span className="text-xs text-white/40">Click ⚙️ Models to switch AI providers</span>
                 </div>
               ) : (
                 chatMessages.map((msg, idx) => (
@@ -303,7 +303,7 @@ const Queue: React.FC<QueueProps> = ({ setView }) => {
             >
               <input
                 ref={chatInputRef}
-                className="flex-1 rounded-lg px-3 py-2 bg-white/25 backdrop-blur-md text-gray-800 placeholder-gray-500 text-xs focus:outline-none focus:ring-1 focus:ring-gray-400/60 border border-white/40 shadow-lg transition-all duration-200"
+                className="flex-1 rounded-lg px-3 py-2 bg-white/10 backdrop-blur-md text-white placeholder-white/40 text-xs focus:outline-none focus:ring-1 focus:ring-white/30 border border-white/15 shadow-lg transition-all duration-200"
                 placeholder="Type your message..."
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}

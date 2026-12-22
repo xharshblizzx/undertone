@@ -19,18 +19,26 @@ export class ProcessingHelper {
   constructor(appState: AppState) {
     this.appState = appState
     
-    // Check if user wants to use Ollama
+    // Provider selection.
+    // Default: Claude Code CLI (uses the user's existing Claude subscription, no API key).
+    // Override with USE_CLAUDE=false to fall back to Gemini or Ollama.
+    const useClaude = process.env.USE_CLAUDE !== "false"
     const useOllama = process.env.USE_OLLAMA === "true"
     const ollamaModel = process.env.OLLAMA_MODEL // Don't set default here, let LLMHelper auto-detect
     const ollamaUrl = process.env.OLLAMA_URL || "http://localhost:11434"
-    
-    if (useOllama) {
+
+    if (useClaude && !useOllama) {
+      const claudeModel = process.env.CLAUDE_MODEL || "sonnet"
+      const claudeBin = process.env.CLAUDE_BIN || "claude"
+      console.log(`[ProcessingHelper] Initializing with Claude CLI (${claudeModel})`)
+      this.llmHelper = new LLMHelper(undefined, false, undefined, undefined, true, claudeModel, claudeBin)
+    } else if (useOllama) {
       console.log("[ProcessingHelper] Initializing with Ollama")
       this.llmHelper = new LLMHelper(undefined, true, ollamaModel, ollamaUrl)
     } else {
       const apiKey = process.env.GEMINI_API_KEY
       if (!apiKey) {
-        throw new Error("GEMINI_API_KEY not found in environment variables. Set GEMINI_API_KEY or enable Ollama with USE_OLLAMA=true")
+        throw new Error("GEMINI_API_KEY not found. Set GEMINI_API_KEY, enable Ollama with USE_OLLAMA=true, or use Claude CLI (default).")
       }
       console.log("[ProcessingHelper] Initializing with Gemini")
       this.llmHelper = new LLMHelper(apiKey, false)
@@ -154,14 +162,14 @@ export class ProcessingHelper {
     this.appState.setHasDebugged(false)
   }
 
-  public async processAudioBase64(data: string, mimeType: string) {
+  public async processAudioBase64(data: string, mimeType: string, context?: string) {
     // Directly use LLMHelper to analyze inline base64 audio
-    return this.llmHelper.analyzeAudioFromBase64(data, mimeType);
+    return this.llmHelper.analyzeAudioFromBase64(data, mimeType, context);
   }
 
   // Add audio file processing method
-  public async processAudioFile(filePath: string) {
-    return this.llmHelper.analyzeAudioFile(filePath);
+  public async processAudioFile(filePath: string, context?: string) {
+    return this.llmHelper.analyzeAudioFile(filePath, context);
   }
 
   public getLLMHelper() {

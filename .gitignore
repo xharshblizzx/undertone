@@ -136,3 +136,10 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+.gstack/
+
+# Local tooling / large files (not for the repo)
+.impeccable/
+models/*.bin
+release/
+.claude/settings.local.json

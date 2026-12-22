@@ -15,6 +15,23 @@ export class ShortcutsHelper {
       this.appState.centerAndShowWindow()
     })
 
+    // Cluely-style bindings: Cmd+\ toggles the overlay, Shift+Cmd+\ starts or
+    // stops a session (Cmd+B is kept below as an alias).
+    globalShortcut.register("CommandOrControl+\\", () => {
+      console.log("Toggle overlay (Cmd+\\)")
+      this.appState.toggleMainWindow()
+    })
+
+    globalShortcut.register("CommandOrControl+Shift+\\", () => {
+      if (this.appState.sessionStore.isActive()) {
+        console.log("Stopping Cluely session (Shift+Cmd+\\)")
+        this.appState.stopCluely()
+      } else {
+        console.log("Starting Cluely session (Shift+Cmd+\\)")
+        this.appState.startCluely()
+      }
+    })
+
     globalShortcut.register("CommandOrControl+H", async () => {
       const mainWindow = this.appState.getMainWindow()
       if (mainWindow) {
@@ -80,20 +97,10 @@ export class ShortcutsHelper {
 
     globalShortcut.register("CommandOrControl+B", () => {
       this.appState.toggleMainWindow()
-      // If window exists and we're showing it, bring it to front
-      const mainWindow = this.appState.getMainWindow()
-      if (mainWindow && !this.appState.isVisible()) {
-        // Force the window to the front on macOS
-        if (process.platform === "darwin") {
-          mainWindow.setAlwaysOnTop(true, "normal")
-          // Reset alwaysOnTop after a brief delay
-          setTimeout(() => {
-            if (mainWindow && !mainWindow.isDestroyed()) {
-              mainWindow.setAlwaysOnTop(true, "floating")
-            }
-          }, 100)
-        }
-      }
+      // Re-assert the overlay's window level after toggling. This used to drop the
+      // level to "normal" and then back to "floating", which put the overlay BELOW
+      // full-screen apps every time the user pressed Cmd+B.
+      this.appState.refreshOverlayLevel()
     })
 
     // Unregister shortcuts when quitting

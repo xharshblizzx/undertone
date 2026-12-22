@@ -1,5 +1,17 @@
 import { contextBridge, ipcRenderer } from "electron"
 
+// Forward renderer errors + logs to the main process so they show up in the
+// terminal (renderer console is otherwise invisible without DevTools).
+window.addEventListener("error", (e) =>
+  ipcRenderer.send("renderer-log", { level: "error", msg: `${e.message} @ ${e.filename}:${e.lineno}` })
+)
+window.addEventListener("unhandledrejection", (e: PromiseRejectionEvent) =>
+  ipcRenderer.send("renderer-log", {
+    level: "error",
+    msg: `unhandledrejection: ${(e.reason && (e.reason.message || e.reason)) || "unknown"}`
+  })
+)
+
 // Types for the exposed Electron API
 interface ElectronAPI {
   updateContentDimensions: (dimensions: {
@@ -25,14 +37,35 @@ interface ElectronAPI {
 
   onUnauthorized: (callback: () => void) => () => void
   onDebugError: (callback: (error: string) => void) => () => void
-  takeScreenshot: () => Promise<void>
+  takeScreenshot: () => Promise<{ path: string; preview: string }>
   moveWindowLeft: () => Promise<void>
   moveWindowRight: () => Promise<void>
   moveWindowUp: () => Promise<void>
   moveWindowDown: () => Promise<void>
-  analyzeAudioFromBase64: (data: string, mimeType: string) => Promise<{ text: string; timestamp: number }>
-  analyzeAudioFile: (path: string) => Promise<{ text: string; timestamp: number }>
-  analyzeImageFile: (path: string) => Promise<void>
+  getProfile: () => Promise<any>
+  saveProfile: (patch: any) => Promise<any>
+  startCluely: (prep?: any) => Promise<any>
+  pickContextFiles: (opts?: { multiple?: boolean }) => Promise<any[]>
+  stopCluely: () => Promise<any>
+  getSession: () => Promise<any>
+  getSessionHistory: () => Promise<any[]>
+  getSessionById: (id: string) => Promise<any>
+  getDetectable: () => Promise<boolean>
+  setDetectable: (value: boolean) => Promise<boolean>
+  sessionAddTranscript: (entry: any) => Promise<void>
+  sessionAddInsight: (entry: any) => Promise<void>
+  runInsight: (kind: string) => Promise<{ kind: string; label: string; text: string; ts: number }>
+  showOverlay: () => Promise<void>
+  hideOverlay: () => Promise<void>
+  onSessionUpdate: (callback: (state: any) => void) => () => void
+  onStartListening: (callback: () => void) => () => void
+  onStopListening: (callback: () => void) => () => void
+  onDetectableChanged: (callback: (value: boolean) => void) => () => void
+  analyzeAudioFromBase64: (data: string, mimeType: string, context?: string) => Promise<{ text: string; timestamp: number; transcript?: string; kind?: 'question' | 'candidate_answer' | 'other' }>
+  transcribeAudioBase64: (data: string, mimeType: string) => Promise<string>
+  respondToTurn: (text: string, context: string, speaker: 'interviewer' | 'candidate') => Promise<{ text: string; timestamp: number; transcript?: string; kind?: 'question' | 'candidate_answer' | 'other'; powerPending?: number }>
+  analyzeAudioFile: (path: string) => Promise<{ text: string; timestamp: number; transcript?: string; kind?: 'question' | 'candidate_answer' | 'other' }>
+  analyzeImageFile: (path: string) => Promise<{ text: string; timestamp: number }>
   quitApp: () => Promise<void>
   
   // LLM Model Management
@@ -175,7 +208,83 @@ contextBridge.exposeInMainWorld("electronAPI", {
   moveWindowRight: () => ipcRenderer.invoke("move-window-right"),
   moveWindowUp: () => ipcRenderer.invoke("move-window-up"),
   moveWindowDown: () => ipcRenderer.invoke("move-window-down"),
-  analyzeAudioFromBase64: (data: string, mimeType: string) => ipcRenderer.invoke("analyze-audio-base64", data, mimeType),
+
+  // ----- Profile / dashboard / session (Cluely v2) -----
+  getProfile: () => ipcRenderer.invoke("get-profile"),
+  saveProfile: (patch: any) => ipcRenderer.invoke("save-profile", patch),
+  startCluely: (prep?: any) => ipcRenderer.invoke("start-cluely", prep),
+  pickContextFiles: (opts?: { multiple?: boolean }) => ipcRenderer.invoke("pick-context-files", opts),
+  stopCluely: () => ipcRenderer.invoke("stop-cluely"),
+  getSession: () => ipcRenderer.invoke("get-session"),
+  getSessionHistory: () => ipcRenderer.invoke("get-session-history"),
+  getSessionById: (id: string) => ipcRenderer.invoke("get-session-by-id", id),
+  copyToClipboard: (text: string) => ipcRenderer.invoke("clipboard-write", text),
+  getDetectable: () => ipcRenderer.invoke("get-detectable"),
+  setDetectable: (value: boolean) => ipcRenderer.invoke("set-detectable", value),
+  sessionAddTranscript: (entry: any) => ipcRenderer.invoke("session-add-transcript", entry),
+  sessionAddInsight: (entry: any) => ipcRenderer.invoke("session-add-insight", entry),
+  runInsight: (kind: string) => ipcRenderer.invoke("run-insight", kind),
+  showOverlay: () => ipcRenderer.invoke("show-overlay"),
+  hideOverlay: () => ipcRenderer.invoke("hide-overlay"),
+  logToMain: (msg: string) => ipcRenderer.send("renderer-log", { level: "log", msg }),
+  setOverlayInteractive: (interactive: boolean) => ipcRenderer.send("overlay-interactive", interactive),
+  setOverlayHitRects: (rects: Array<{ x: number; y: number; w: number; h: number }>) =>
+    ipcRenderer.send("overlay-hit-rects", rects),
+  askCopilot: (question: string) => ipcRenderer.invoke("ask-copilot", question),
+  getPrefs: () => ipcRenderer.invoke("get-prefs"),
+  savePrefs: (patch: any) => ipcRenderer.invoke("save-prefs", patch),
+  resetPrefs: () => ipcRenderer.invoke("reset-prefs"),
+  onPrefsChanged: (callback: (prefs: any) => void) => {
+    const sub = (_: any, prefs: any) => callback(prefs)
+    ipcRenderer.on("prefs-changed", sub)
+    return () => ipcRenderer.removeListener("prefs-changed", sub)
+  },
+  getModes: () => ipcRenderer.invoke("get-modes"),
+  getModelOptions: () => ipcRenderer.invoke("get-model-options"),
+  getPowerMode: () => ipcRenderer.invoke("get-power-mode"),
+  setPowerMode: (on: boolean) => ipcRenderer.invoke("set-power-mode", on),
+  onPowerChanged: (callback: (on: boolean) => void) => {
+    const sub = (_: any, on: boolean) => callback(on)
+    ipcRenderer.on("power-changed", sub)
+    return () => ipcRenderer.removeListener("power-changed", sub)
+  },
+  onPowerAnswer: (callback: (payload: { id: number; text?: string; error?: string }) => void) => {
+    const sub = (_: any, payload: any) => callback(payload)
+    ipcRenderer.on("power-answer", sub)
+    return () => ipcRenderer.removeListener("power-answer", sub)
+  },
+  getActiveMode: () => ipcRenderer.invoke("get-active-mode"),
+  setActiveMode: (id: string) => ipcRenderer.invoke("set-active-mode", id),
+  updateMode: (id: string, patch: { prompt?: string; model?: string }) =>
+    ipcRenderer.invoke("update-mode", id, patch),
+  onModeChanged: (callback: (mode: any) => void) => {
+    const sub = (_: any, mode: any) => callback(mode)
+    ipcRenderer.on("mode-changed", sub)
+    return () => ipcRenderer.removeListener("mode-changed", sub)
+  },
+  onSessionUpdate: (callback: (state: any) => void) => {
+    const sub = (_: any, state: any) => callback(state)
+    ipcRenderer.on("session-update", sub)
+    return () => ipcRenderer.removeListener("session-update", sub)
+  },
+  onStartListening: (callback: () => void) => {
+    const sub = () => callback()
+    ipcRenderer.on("start-listening", sub)
+    return () => ipcRenderer.removeListener("start-listening", sub)
+  },
+  onStopListening: (callback: () => void) => {
+    const sub = () => callback()
+    ipcRenderer.on("stop-listening", sub)
+    return () => ipcRenderer.removeListener("stop-listening", sub)
+  },
+  onDetectableChanged: (callback: (value: boolean) => void) => {
+    const sub = (_: any, value: boolean) => callback(value)
+    ipcRenderer.on("detectable-changed", sub)
+    return () => ipcRenderer.removeListener("detectable-changed", sub)
+  },
+  analyzeAudioFromBase64: (data: string, mimeType: string, context?: string) => ipcRenderer.invoke("analyze-audio-base64", data, mimeType, context),
+  transcribeAudioBase64: (data: string, mimeType: string) => ipcRenderer.invoke("transcribe-audio-base64", data, mimeType),
+  respondToTurn: (text: string, context: string, speaker: 'interviewer' | 'candidate') => ipcRenderer.invoke("respond-to-turn", text, context, speaker),
   analyzeAudioFile: (path: string) => ipcRenderer.invoke("analyze-audio-file", path),
   analyzeImageFile: (path: string) => ipcRenderer.invoke("analyze-image-file", path),
   quitApp: () => ipcRenderer.invoke("quit-app"),

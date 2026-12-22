@@ -4,7 +4,7 @@ import path from "node:path"
 import fs from "node:fs"
 import { app } from "electron"
 import { v4 as uuidv4 } from "uuid"
-import screenshot from "screenshot-desktop"
+import { captureScreenToFile } from "./captureScreen"
 
 export class ScreenshotHelper {
   private screenshotQueue: string[] = []
@@ -26,13 +26,11 @@ export class ScreenshotHelper {
       "extra_screenshots"
     )
 
-    // Create directories if they don't exist
-    if (!fs.existsSync(this.screenshotDir)) {
-      fs.mkdirSync(this.screenshotDir)
-    }
-    if (!fs.existsSync(this.extraScreenshotDir)) {
-      fs.mkdirSync(this.extraScreenshotDir)
-    }
+    // Create directories if they don't exist.
+    // `recursive` matters: on a fresh install the userData dir itself may not exist yet,
+    // and a plain mkdirSync would throw ENOENT on the missing parent.
+    fs.mkdirSync(this.screenshotDir, { recursive: true })
+    fs.mkdirSync(this.extraScreenshotDir, { recursive: true })
   }
 
   public getView(): "queue" | "solutions" {
@@ -88,7 +86,7 @@ export class ScreenshotHelper {
 
       if (this.view === "queue") {
         screenshotPath = path.join(this.screenshotDir, `${uuidv4()}.png`)
-        await screenshot({ filename: screenshotPath })
+        await captureScreenToFile(screenshotPath)
 
         this.screenshotQueue.push(screenshotPath)
         if (this.screenshotQueue.length > this.MAX_SCREENSHOTS) {
@@ -103,7 +101,7 @@ export class ScreenshotHelper {
         }
       } else {
         screenshotPath = path.join(this.extraScreenshotDir, `${uuidv4()}.png`)
-        await screenshot({ filename: screenshotPath })
+        await captureScreenToFile(screenshotPath)
 
         this.extraScreenshotQueue.push(screenshotPath)
         if (this.extraScreenshotQueue.length > this.MAX_SCREENSHOTS) {
@@ -121,7 +119,8 @@ export class ScreenshotHelper {
       return screenshotPath
     } catch (error) {
       console.error("Error taking screenshot:", error)
-      throw new Error(`Failed to take screenshot: ${error.message}`)
+      const message = error instanceof Error ? error.message : String(error)
+      throw new Error(`Failed to take screenshot: ${message}`)
     } finally {
       // Ensure window is always shown again
       showMainWindow()

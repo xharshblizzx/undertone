@@ -64,6 +64,32 @@ export class WindowHelper {
     this.currentX = newX
   }
 
+  /**
+   * Keep the overlay above everything, including another app's native full-screen
+   * Space (a full-screen IDE, browser, or call window).
+   *
+   * Two things were wrong before:
+   *  - the level was "floating" (NSFloatingWindowLevel), which sits BELOW a
+   *    full-screen app's window, so the overlay was invisible over full screen;
+   *  - a later bare `setAlwaysOnTop(true)` reset the level back to Electron's
+   *    "floating" default, undoing the darwin-specific call above it.
+   *
+   * macOS can also drop these attributes when Spaces change, so this is re-applied
+   * every time the overlay is shown rather than only at creation.
+   */
+  public applyFloatingLevel(): void {
+    const win = this.mainWindow
+    if (!win || win.isDestroyed()) return
+
+    // Pass the level explicitly — never call setAlwaysOnTop(true) bare after this.
+    win.setAlwaysOnTop(true, "screen-saver")
+
+    if (process.platform === "darwin") {
+      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+      win.setHiddenInMissionControl(true)
+    }
+  }
+
   public createWindow(): void {
     if (this.mainWindow !== null) return
 
@@ -83,6 +109,14 @@ export class WindowHelper {
         contextIsolation: true,
         preload: path.join(__dirname, "preload.js")
       },
+      // macOS: this is what actually makes the overlay float over another app's
+      // native full screen (Safari, a full-screen IDE, Keynote). Per the Electron
+      // docs, `panel` "enables the window to float on top of full-screened apps by
+      // adding the NSWindowStyleMaskNonactivatingPanel style mask ... Also, the
+      // window will appear on all spaces". alwaysOnTop + visibleOnFullScreen alone
+      // is NOT enough — without this the overlay stays behind the full-screen app.
+      // It must be set at construction; there is no runtime setter.
+      ...(process.platform === "darwin" ? { type: "panel" } : {}),
       show: false, // Start hidden, then show after setup
       alwaysOnTop: true,
       frame: false,
@@ -98,16 +132,28 @@ export class WindowHelper {
     }
 
     this.mainWindow = new BrowserWindow(windowSettings)
+
+    // Seed the move-by-keyboard state. `step` was previously declared as 0 and
+    // never assigned, so every moveWindowLeft/Right/Up/Down added zero and the
+    // Cmd+arrow shortcuts silently did nothing. Track the real starting position
+    // and size too, otherwise the clamping math below runs against 0.
+    this.step = Math.max(40, Math.floor(this.screenWidth / 20))
+    this.currentX = windowSettings.x ?? 0
+    this.currentY = windowSettings.y ?? 0
+    this.windowSize = {
+      width: windowSettings.width ?? 400,
+      height: windowSettings.height ?? 600
+    }
+    this.windowPosition = { x: this.currentX, y: this.currentY }
+
     // this.mainWindow.webContents.openDevTools()
     this.mainWindow.setContentProtection(true)
+    // The overlay is transparent + always-on-top; without this its transparent
+    // area would swallow clicks meant for windows underneath (e.g. the dashboard).
+    // Start click-through. AppState.startOverlayHitTracking() polls the real cursor
+    // and flips this off while the cursor is over the bar or an open menu.
+    this.mainWindow.setIgnoreMouseEvents(true, { forward: true })
 
-    if (process.platform === "darwin") {
-      this.mainWindow.setVisibleOnAllWorkspaces(true, {
-        visibleOnFullScreen: true
-      })
-      this.mainWindow.setHiddenInMissionControl(true)
-      this.mainWindow.setAlwaysOnTop(true, "floating")
-    }
     if (process.platform === "linux") {
       // Linux-specific optimizations for better compatibility
       if (this.mainWindow.setHasShadow) {
@@ -115,23 +161,21 @@ export class WindowHelper {
       }
       // Keep window focusable on Linux for proper interaction
       this.mainWindow.setFocusable(true)
-    } 
+    }
     this.mainWindow.setSkipTaskbar(true)
-    this.mainWindow.setAlwaysOnTop(true)
+    this.applyFloatingLevel()
 
     this.mainWindow.loadURL(startUrl).catch((err) => {
       console.error("Failed to load URL:", err)
     })
 
-    // Show window after loading URL and center it
+    // Center the overlay once its content is ready, but keep it HIDDEN.
+    // The overlay is a floating assistant that only appears on "Start Cluely"
+    // (or the Cmd+B toggle) — never on launch.
     this.mainWindow.once('ready-to-show', () => {
       if (this.mainWindow) {
-        // Center the window first
         this.centerWindow()
-        this.mainWindow.show()
-        this.mainWindow.focus()
-        this.mainWindow.setAlwaysOnTop(true)
-        console.log("Window is now visible and centered")
+        console.log("Overlay ready (hidden until started)")
       }
     })
 
@@ -142,7 +186,8 @@ export class WindowHelper {
     this.currentY = bounds.y
 
     this.setupWindowListeners()
-    this.isWindowVisible = true
+    // Created with show:false — it stays hidden until explicitly shown.
+    this.isWindowVisible = false
   }
 
   private setupWindowListeners(): void {
@@ -174,6 +219,12 @@ export class WindowHelper {
 
   public getMainWindow(): BrowserWindow | null {
     return this.mainWindow
+  }
+
+  /** Toggle whether the overlay captures mouse events (true) or is click-through (false). */
+  public setInteractive(interactive: boolean): void {
+    if (!this.mainWindow || this.mainWindow.isDestroyed()) return
+    this.mainWindow.setIgnoreMouseEvents(!interactive, { forward: true })
   }
 
   public isVisible(): boolean {
@@ -209,6 +260,9 @@ export class WindowHelper {
     }
 
     this.mainWindow.showInactive()
+    // Re-assert level + all-Spaces visibility: macOS can drop these across a Space
+    // switch, which is exactly what happens when the user enters full screen.
+    this.applyFloatingLevel()
 
     this.isWindowVisible = true
   }
@@ -262,7 +316,9 @@ export class WindowHelper {
     this.centerWindow()
     this.mainWindow.show()
     this.mainWindow.focus()
-    this.mainWindow.setAlwaysOnTop(true)
+    // Not a bare setAlwaysOnTop(true) — that would drop back to the "floating"
+    // level and stop the overlay showing over full-screen apps.
+    this.applyFloatingLevel()
     this.isWindowVisible = true
     
     console.log(`Window centered and shown`)

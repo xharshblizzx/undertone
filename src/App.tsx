@@ -4,6 +4,7 @@ import { ToastViewport } from "@radix-ui/react-toast"
 import { useEffect, useRef, useState } from "react"
 import Solutions from "./_pages/Solutions"
 import { QueryClient, QueryClientProvider } from "react-query"
+import DashboardApp from "./dashboard/DashboardApp"
 
 declare global {
   interface Window {
@@ -23,7 +24,7 @@ declare global {
       ) => () => void
       onProcessingNoScreenshots: (callback: () => void) => () => void
       onResetView: (callback: () => void) => () => void
-      takeScreenshot: () => Promise<void>
+      takeScreenshot: () => Promise<{ path: string; preview: string }>
 
       //INITIAL SOLUTION EVENTS
       deleteScreenshot: (
@@ -40,14 +41,63 @@ declare global {
       onDebugError: (callback: (error: string) => void) => () => void
 
       // Audio Processing
-      analyzeAudioFromBase64: (data: string, mimeType: string) => Promise<{ text: string; timestamp: number }>
-      analyzeAudioFile: (path: string) => Promise<{ text: string; timestamp: number }>
+      analyzeAudioFromBase64: (data: string, mimeType: string, context?: string) => Promise<{ text: string; timestamp: number; transcript?: string; kind?: 'question' | 'candidate_answer' | 'other'; powerPending?: number }>
+      transcribeAudioBase64: (data: string, mimeType: string) => Promise<string>
+      respondToTurn: (text: string, context: string, speaker: 'interviewer' | 'candidate') => Promise<{ text: string; timestamp: number; transcript?: string; kind?: 'question' | 'candidate_answer' | 'other'; powerPending?: number }>
+      analyzeAudioFile: (path: string) => Promise<{ text: string; timestamp: number; transcript?: string; kind?: 'question' | 'candidate_answer' | 'other' }>
+
+      // Image Processing
+      analyzeImageFile: (path: string) => Promise<{ text: string; timestamp: number }>
 
       moveWindowLeft: () => Promise<void>
       moveWindowRight: () => Promise<void>
       moveWindowUp: () => Promise<void>
       moveWindowDown: () => Promise<void>
       quitApp: () => Promise<void>
+
+      // Cluely v2: profile / dashboard / session
+      getProfile: () => Promise<any>
+      saveProfile: (patch: any) => Promise<any>
+      startCluely: (prep?: any) => Promise<any>
+      pickContextFiles: (opts?: { multiple?: boolean }) => Promise<{ name: string; text: string; chars: number; truncated: boolean; error?: string }[]>
+      stopCluely: () => Promise<any>
+      getSession: () => Promise<any>
+      getSessionHistory: () => Promise<any[]>
+      getSessionById: (id: string) => Promise<any>
+      getDetectable: () => Promise<boolean>
+      setDetectable: (value: boolean) => Promise<boolean>
+      sessionAddTranscript: (entry: any) => Promise<void>
+      sessionAddInsight: (entry: any) => Promise<void>
+      runInsight: (kind: string) => Promise<{ kind: string; label: string; text: string; ts: number }>
+      showOverlay: () => Promise<void>
+      hideOverlay: () => Promise<void>
+      onSessionUpdate: (callback: (state: any) => void) => () => void
+      onStartListening: (callback: () => void) => () => void
+      onStopListening: (callback: () => void) => () => void
+      onDetectableChanged: (callback: (value: boolean) => void) => () => void
+      logToMain: (msg: string) => void
+      setOverlayInteractive: (interactive: boolean) => void
+      setOverlayHitRects: (
+        rects: Array<{ x: number; y: number; w: number; h: number }>
+      ) => void
+      copyToClipboard: (
+        text: string
+      ) => Promise<{ ok: boolean; reason?: "undetectable" }>
+      askCopilot: (question: string) => Promise<{ kind: string; label: string; text: string; ts: number }>
+      getPrefs: () => Promise<{ speechThreshold: number; micGain: number; silenceHangMs: number; maxSegmentMs: number }>
+      savePrefs: (patch: Partial<{ speechThreshold: number; micGain: number; silenceHangMs: number; maxSegmentMs: number }>) => Promise<any>
+      resetPrefs: () => Promise<any>
+      onPrefsChanged: (callback: (prefs: any) => void) => () => void
+      getModes: () => Promise<any[]>
+      getModelOptions: () => Promise<{ tier: string; id: string; label: string }[]>
+      getPowerMode: () => Promise<boolean>
+      setPowerMode: (on: boolean) => Promise<boolean>
+      onPowerChanged: (callback: (on: boolean) => void) => () => void
+      onPowerAnswer: (callback: (payload: { id: number; text?: string; error?: string }) => void) => () => void
+      getActiveMode: () => Promise<any>
+      setActiveMode: (id: string) => Promise<any>
+      updateMode: (id: string, patch: { prompt?: string; model?: string }) => Promise<any[]>
+      onModeChanged: (callback: (mode: any) => void) => () => void
       
       // LLM Model Management
       getCurrentLlmConfig: () => Promise<{ provider: "ollama" | "gemini"; model: string; isOllama: boolean }>
@@ -70,7 +120,7 @@ const queryClient = new QueryClient({
   }
 })
 
-const App: React.FC = () => {
+const OverlayApp: React.FC = () => {
   const [view, setView] = useState<"queue" | "solutions" | "debug">("queue")
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -94,10 +144,47 @@ const App: React.FC = () => {
     if (!containerRef.current) return
 
     const updateHeight = () => {
-      if (!containerRef.current) return
-      const height = containerRef.current.scrollHeight
-      const width = containerRef.current.scrollWidth
+      const el = containerRef.current
+      if (!el) return
+
+      // The dropdowns (mode menu, listen-source menu) are position:absolute, so they
+      // sit OUTSIDE the container's layout box. scrollHeight/scrollWidth therefore
+      // don't see them, the overlay window never grows, and the menu gets drawn past
+      // the window edge where the OS clips it — which looks exactly like "the button
+      // does nothing". Measure the union of every descendant rect instead.
+      const base = el.getBoundingClientRect()
+      let maxRight = base.right
+      let maxBottom = base.bottom
+
+      el.querySelectorAll<HTMLElement>("*").forEach((node) => {
+        const r = node.getBoundingClientRect()
+        if (r.width === 0 && r.height === 0) return // skip hidden/collapsed nodes
+        if (r.right > maxRight) maxRight = r.right
+        if (r.bottom > maxBottom) maxBottom = r.bottom
+      })
+
+      // A few px of slack so rounded corners and drop shadows aren't shaved off.
+      const PAD = 8
+      const width = Math.ceil(Math.max(el.scrollWidth, maxRight) + PAD)
+      const height = Math.ceil(Math.max(el.scrollHeight, maxBottom) + PAD)
       window.electronAPI?.updateContentDimensions({ width, height })
+
+      // Report which parts of the window are actually solid UI, so the main process
+      // can decide click-through from the real cursor position. Direct children cover
+      // the bar and the stacked panels; absolutely-positioned descendants cover the
+      // dropdown menus, which hang outside their parent's box.
+      const rects: Array<{ x: number; y: number; w: number; h: number }> = []
+      const push = (node: Element) => {
+        const r = node.getBoundingClientRect()
+        if (r.width === 0 || r.height === 0) return
+        rects.push({ x: r.x, y: r.y, w: r.width, h: r.height })
+      }
+      Array.from(el.children).forEach(push)
+      el.querySelectorAll<HTMLElement>("*").forEach((node) => {
+        const s = window.getComputedStyle(node)
+        if (s.position === "absolute" || s.position === "fixed") push(node)
+      })
+      window.electronAPI?.setOverlayHitRects?.(rects)
     }
 
     const resizeObserver = new ResizeObserver(() => {
@@ -163,8 +250,15 @@ const App: React.FC = () => {
     return () => cleanupFunctions.forEach((cleanup) => cleanup())
   }, [])
 
+  // Click-through is decided in the main process now (see AppState.startOverlayHitTracking):
+  // it polls the real cursor position against the rects reported above. Doing it here with
+  // DOM mouse events was unreliable, because a click-through window only receives
+  // *forwarded* mouse messages and we were depending on that to un-block the very clicks
+  // we needed. The main process reads the OS cursor directly, so nothing has to be
+  // forwarded for the bar to become clickable.
+
   return (
-    <div ref={containerRef} className="min-h-0">
+    <div ref={containerRef} className="min-h-0 inline-block">
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
           {view === "queue" ? (
@@ -179,6 +273,11 @@ const App: React.FC = () => {
       </QueryClientProvider>
     </div>
   )
+}
+
+const App: React.FC = () => {
+  const isDashboard = new URLSearchParams(window.location.search).get("w") === "dashboard"
+  return isDashboard ? <DashboardApp /> : <OverlayApp />
 }
 
 export default App
