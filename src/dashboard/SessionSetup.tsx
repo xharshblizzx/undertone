@@ -182,7 +182,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ onStart, onCancel }) => {
           </button>
           <h1 className="text-2xl font-semibold mt-2">New session</h1>
           <p className="text-white/50 text-sm mt-1">
-            Add what you have. Cluely answers <span className="text-white/80">as you</span>, from your real experience,
+            Add what you have. Undertone answers <span className="text-white/80">as you</span>, from your real experience,
             tailored to the role. Everything stays on this Mac.
           </p>
         </div>
@@ -308,7 +308,7 @@ const SessionSetup: React.FC<SessionSetupProps> = ({ onStart, onCancel }) => {
       <div className="flex items-center justify-between pt-2 border-t border-white/10">
         <div className="text-xs text-white/45">
           {loaded.length ? `Loaded: ${loaded.join(" · ")}` : "Nothing loaded yet — you can still start."}
-          <div className="mt-0.5 text-white/35">Cluely builds your brief right after you start (~20s). Answers work immediately.</div>
+          <div className="mt-0.5 text-white/35">Undertone builds your brief right after you start (~20s). Answers work immediately.</div>
         </div>
         <div className="flex items-center gap-2">
           <button

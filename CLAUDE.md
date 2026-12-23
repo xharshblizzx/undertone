@@ -1,4 +1,4 @@
-# free-cluely (Claude-powered interview copilot) — project context
+# Undertone (Claude-powered interview copilot; repo formerly free-cluely) — project context
 
 > Read this first. It explains what this app is, the goal, how it's wired, how to run it,
 > and what's still open. Written for a fresh Claude Code session with no prior context.
@@ -21,7 +21,7 @@ Make a polished, working Cluely-equivalent that:
 1. Runs entirely on the user's Claude CLI (Sonnet for depth, Haiku for speed) — no API keys.
 2. Listens live, tells the user what to say, and evaluates their own answers.
 3. Has a **dashboard** (login/onboarding, sessions, settings) + a **floating overlay** that
-   pops up on "Start Cluely", the two kept in sync.
+   pops up on "Start Undertone", the two kept in sync.
 4. Supports **Modes** (Interview, Behavioral, Coding, System Design, Sales, Lecture, …),
    each with its own meeting-context prompt and model.
 5. Is **undetectable** in screen shares (content protection) — toggleable.
@@ -85,7 +85,7 @@ Make a polished, working Cluely-equivalent that:
   `LLMHelper.setActiveMode()`; `AppState.applyActiveMode()` wires it up.
 
 ### Session prep (JD, resume, cover letter, notes, files)
-- Dashboard **Start Cluely** → `src/dashboard/SessionSetup.tsx`: company/role, mode, JD, resume, cover
+- Dashboard **Start Undertone** → `src/dashboard/SessionSetup.tsx`: company/role, mode, JD, resume, cover
   letter, notes (paste or "Upload file"), up to 8 extra files. "Quick start" / ⇧⌘\ skip it.
 - Upload: IPC `pick-context-files` → native open dialog (dashboard window only) →
   `electron/ContextDocs.ts` `extractFileText()`: PDF via `pdftotext` (Homebrew poppler), DOCX/DOC/RTF/
@@ -106,7 +106,7 @@ Make a polished, working Cluely-equivalent that:
 ### ⚡ Power Mode (Opus 5.5 for big tasks)
 - Toggle: ⚡ button in the overlay toolbar (next to the eye) or the "⚡ Power" switch on dashboard
   Home; both sync via `power-changed`. State lives in `AppState.powerMode` and is **session-only
-  — always off at launch** so Cluely never silently starts slow. IPC: `get-/set-power-mode`.
+  — always off at launch** so Undertone never silently starts slow. IPC: `get-/set-power-mode`.
 - `LLMHelper.setPowerMode()`: deliberate actions (Ask, Live Insights, 🖼 screenshot solve, the ⌘H
   solve flow) switch to `MODEL_IDS.opus` and swap brevity rules for `LLMHelper.POWER_STYLE`
   (restate → approach → full code → complexity → edge cases → tests; system-design and behavioral
@@ -122,12 +122,12 @@ Make a polished, working Cluely-equivalent that:
 ### Two windows + shared session
 - **Dashboard** (normal window, shown on launch, `?w=dashboard`): onboarding/login → home →
   live session → settings. **Overlay** (floating, transparent, always-on-top, content-protected,
-  hidden until Start Cluely).
+  hidden until Start Undertone).
 - Renderer routes on the `w` query param in `src/App.tsx` (`DashboardApp` vs `OverlayApp`).
 - `electron/SessionStore.ts` (EventEmitter, persisted to `userData/sessions.json`) is the shared
   source of truth for transcript/insights/summary. `AppState.broadcast()` pushes `session-update`
   to both windows. Overlay pushes transcript + answers into it; dashboard renders them live.
-- Start Cluely → `AppState.startCluely()` starts a session, shows the overlay, emits
+- Start Undertone → `AppState.startCluely()` starts a session, shows the overlay, emits
   `start-listening`. Stop → summarizes the transcript, ends the session, hides the overlay.
 
 ### Undetectable + click-through (important)
@@ -142,7 +142,7 @@ Make a polished, working Cluely-equivalent that:
   screen" input + toolbar (settings/incognito, image=screenshot, eye=undetectable, grid=modes,
   mic=listen w/ source popup, History/status). `InterviewPanel.tsx` (answer + your-answer-check),
   `InsightsBar.tsx` (What should I say / Answer / Follow-ups / Fact-check / Coach / Recap).
-- Dashboard: `src/dashboard/` — DashboardApp, Onboarding, Home (Detectable toggle, Start Cluely,
+- Dashboard: `src/dashboard/` — DashboardApp, Onboarding, Home (Detectable toggle, Start Undertone,
   gear→Settings, session history), ActiveSession (Summary/Transcript/AI-insights tabs), Settings
   (Modes editor + Keybinds + Profile), useSession hook.
 - Theme is **dark**. The `.liquid-glass*` classes in `src/index.css` were fixed from white→dark
@@ -154,8 +154,8 @@ Make a polished, working Cluely-equivalent that:
 npm run setup   # first time only: brew tools, whisper model, npm install, Claude CLI check
 npm start
 ```
-Runs Vite (port 5180) + Electron together. Dashboard appears; overlay is hidden until Start Cluely.
-First Start Cluely triggers macOS **Microphone** (and Screen Recording, if using system audio)
+Runs Vite (port 5180) + Electron together. Dashboard appears; overlay is hidden until Start Undertone.
+First Start Undertone triggers macOS **Microphone** (and Screen Recording, if using system audio)
 permission prompts — grant, then click again.
 
 **Gotcha — large files vanish:** `node_modules/electron/dist` and `models/ggml-base.en.bin` have both
@@ -167,7 +167,7 @@ Desktop; AudioTranscriber already checks there; SHA1 `137c40403d78fd54d454da0f9b
 
 `app:dev` uses `concurrently -k` and Vite `--strictPort`: when Electron exits Vite stops too, instead
 of lingering and pushing the next launch to port 5181. `start.js` probes port 5180 (127.0.0.1 AND ::1 —
-Vite binds ::1 only): if Cluely is already running it spawns a second Electron, whose single-instance
+Vite binds ::1 only): if Undertone is already running it spawns a second Electron, whose single-instance
 lock focuses the existing dashboard, prints "already running" and exits 0; if something else holds the
 port it says what. `npm run app:dev` still launches directly, without these checks.
 

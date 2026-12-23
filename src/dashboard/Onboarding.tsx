@@ -41,7 +41,7 @@ const Onboarding: React.FC<OnboardingProps> = ({ onDone }) => {
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 text-xl font-semibold">
             <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center text-sm">✦</span>
-            Cluely
+            Undertone
           </div>
         </div>
 

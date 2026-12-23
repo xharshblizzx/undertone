@@ -125,7 +125,7 @@ const Home: React.FC<HomeProps> = ({ name, onStart, onOpenSession, onOpenSetting
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <span className="w-6 h-6 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center text-xs">✦</span>
-            Cluely
+            Undertone
           </div>
           <DetectableToggle />
           <PowerToggle />
@@ -142,7 +142,7 @@ const Home: React.FC<HomeProps> = ({ name, onStart, onOpenSession, onOpenSetting
             onClick={onStart}
             className="flex items-center gap-2 bg-gradient-to-r from-sky-500 to-indigo-500 hover:opacity-90 rounded-xl px-4 py-2.5 text-sm font-medium shadow-lg shadow-sky-500/20 transition"
           >
-            <span>✦</span> Start Cluely
+            <span>✦</span> Start Undertone
           </button>
         </div>
       </div>
@@ -156,14 +156,14 @@ const Home: React.FC<HomeProps> = ({ name, onStart, onOpenSession, onOpenSetting
           <div className="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center text-2xl mb-4">🖥️</div>
           <h2 className="text-lg font-semibold mb-1">Start your first session</h2>
           <p className="text-white/50 text-sm max-w-sm mb-5">
-            Cluely listens to your meetings and transcribes everything in real-time, gives live AI help, and
+            Undertone listens to your meetings and transcribes everything in real-time, gives live AI help, and
             generates searchable summaries afterward.
           </p>
           <button
             onClick={onStart}
             className="bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl px-5 py-2.5 text-sm font-medium transition"
           >
-            Start Cluely
+            Start Undertone
           </button>
         </div>
       ) : (
@@ -192,7 +192,7 @@ const Home: React.FC<HomeProps> = ({ name, onStart, onOpenSession, onOpenSetting
       {/* How it works */}
       <div className="mt-10 grid grid-cols-2 gap-3">
         <div className="rounded-xl bg-white/[0.03] border border-white/8 p-4">
-          <div className="text-sky-300 text-sm font-medium mb-1">1 · Ask Cluely about the meeting</div>
+          <div className="text-sky-300 text-sm font-medium mb-1">1 · Ask Undertone about the meeting</div>
           <p className="text-white/50 text-xs leading-relaxed">
             It listens and transcribes everything in real-time, so you can ask about anything that was said.
           </p>
@@ -200,7 +200,7 @@ const Home: React.FC<HomeProps> = ({ name, onStart, onOpenSession, onOpenSetting
         <div className="rounded-xl bg-white/[0.03] border border-white/8 p-4">
           <div className="text-sky-300 text-sm font-medium mb-1">2 · Live help, on screen</div>
           <p className="text-white/50 text-xs leading-relaxed">
-            Hit Start Cluely and the floating overlay pops up with answers, follow-ups, fact-checks, and recaps.
+            Hit Start Undertone and the floating overlay pops up with answers, follow-ups, fact-checks, and recaps.
           </p>
         </div>
       </div>

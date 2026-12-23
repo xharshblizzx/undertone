@@ -55,7 +55,7 @@ export class AudioTranscriber {
 
   /** Decode/normalize any audio container to 16kHz mono 16-bit PCM WAV for whisper. */
   private toWav(inputPath: string): Promise<string> {
-    const out = path.join(os.tmpdir(), `cluely-${Date.now()}-${Math.random().toString(36).slice(2)}.wav`)
+    const out = path.join(os.tmpdir(), `undertone-${Date.now()}-${Math.random().toString(36).slice(2)}.wav`)
     return new Promise((resolve, reject) => {
       const child = spawn(this.ffmpegBin, [
         "-y",
@@ -126,7 +126,7 @@ export class AudioTranscriber {
       : mimeType.includes("ogg")
       ? "ogg"
       : "audio"
-    const tmp = path.join(os.tmpdir(), `cluely-in-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`)
+    const tmp = path.join(os.tmpdir(), `undertone-in-${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`)
     await fs.promises.writeFile(tmp, Buffer.from(data, "base64"))
     try {
       return await this.transcribeFile(tmp)

@@ -16,9 +16,9 @@ interface SettingsProps {
 type Tab = "modes" | "audio" | "keybinds" | "profile"
 
 const KEYBINDS: { label: string; keys: string[] }[] = [
-  { label: "Toggle visibility of Cluely", keys: ["⌘", "\\"] },
+  { label: "Toggle visibility of Undertone", keys: ["⌘", "\\"] },
   { label: "Toggle visibility (alias)", keys: ["⌘", "B"] },
-  { label: "Start or stop a Cluely session", keys: ["⇧", "⌘", "\\"] },
+  { label: "Start or stop an Undertone session", keys: ["⇧", "⌘", "\\"] },
   { label: "Ask about your screen / audio", keys: ["⌘", "↵"] },
   { label: "Take a screenshot", keys: ["⌘", "H"] },
   { label: "Reset / new", keys: ["⌘", "R"] },
@@ -102,7 +102,7 @@ const Settings: React.FC<SettingsProps> = ({ onBack }) => {
         <button onClick={onBack} className="text-white/50 hover:text-white text-sm">
           ‹ Back
         </button>
-        <h1 className="text-xl font-semibold">Cluely Settings</h1>
+        <h1 className="text-xl font-semibold">Undertone Settings</h1>
       </div>
 
       {/* Tabs */}
@@ -192,7 +192,7 @@ const Settings: React.FC<SettingsProps> = ({ onBack }) => {
 
       {tab === "keybinds" && (
         <div className="max-w-xl">
-          <p className="text-white/50 text-sm mb-4">Cluely works with these commands.</p>
+          <p className="text-white/50 text-sm mb-4">Undertone works with these commands.</p>
           <div className="space-y-1">
             {KEYBINDS.map((k) => (
               <div key={k.label} className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-white/5">

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup for free-cluely on macOS.
+# One-time setup for Undertone on macOS.
 # Installs the speech-to-text tools, downloads the whisper model, installs npm
 # packages, and checks that the Claude Code CLI is ready. Safe to re-run.
 set -euo pipefail
@@ -18,7 +18,7 @@ ok()   { printf '    \033[32m✓\033[0m %s\n' "$1"; }
 warn() { printf '    \033[33m!\033[0m %s\n' "$1"; }
 die()  { printf '\n\033[31mSetup stopped:\033[0m %s\n' "$1" >&2; exit 1; }
 
-[[ "$(uname -s)" == "Darwin" ]] || die "free-cluely only runs on macOS."
+[[ "$(uname -s)" == "Darwin" ]] || die "Undertone only runs on macOS."
 
 say "Checking Homebrew"
 if ! command -v brew >/dev/null 2>&1; then
@@ -86,7 +86,7 @@ cat <<'EOF'
 
       npm start
 
-    The first time you click "Start Cluely", macOS asks for Microphone and
+    The first time you click "Start Undertone", macOS asks for Microphone and
     Screen Recording permission (Screen Recording is how it hears the other
     side of a call). Allow both for your terminal app, quit the app with
     Ctrl+C, and run npm start again.

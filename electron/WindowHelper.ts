@@ -170,7 +170,7 @@ export class WindowHelper {
     })
 
     // Center the overlay once its content is ready, but keep it HIDDEN.
-    // The overlay is a floating assistant that only appears on "Start Cluely"
+    // The overlay is a floating assistant that only appears on "Start Undertone"
     // (or the Cmd+B toggle) — never on launch.
     this.mainWindow.once('ready-to-show', () => {
       if (this.mainWindow) {

@@ -1,5 +1,5 @@
 // models.ts
-// Single source of truth for which Claude models Cluely runs. Modes and env vars
+// Single source of truth for which Claude models Undertone runs. Modes and env vars
 // use short tiers ("haiku" | "sonnet" | "opus"); everything resolves to a pinned
 // model ID here, so an upgrade is a one-line change and the running version is
 // always visible in logs and the UI.

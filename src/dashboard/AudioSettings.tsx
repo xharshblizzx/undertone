@@ -103,7 +103,7 @@ const AudioSettings: React.FC = () => {
       <div>
         <h2 className="text-lg font-medium mb-1">Microphone sensitivity</h2>
         <p className="text-white/50 text-sm">
-          Cluely only sends audio to be transcribed when it hears speech. If it isn't picking you up,
+          Undertone only sends audio to be transcribed when it hears speech. If it isn't picking you up,
           raise the gain or lower the threshold until your normal speaking voice turns the bar green.
         </p>
       </div>

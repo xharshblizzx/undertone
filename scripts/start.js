@@ -1,4 +1,4 @@
-// `npm start`: preflight checks, then launch Vite + Electron. If Cluely is
+// `npm start`: preflight checks, then launch Vite + Electron. If Undertone is
 // already running, bring its window to the front instead of failing with
 // "Port 5180 is already in use".
 const net = require("net")
@@ -50,12 +50,12 @@ async function main() {
       // the running dashboard and exits.
       const electron = require(path.join(root, "node_modules", "electron"))
       spawn(electron, ["."], { cwd: root, stdio: "ignore", env: { ...process.env, NODE_ENV: "development" } })
-      console.log("\nCluely is already running — brought its window to the front.")
+      console.log("\nUndertone is already running — brought its window to the front.")
       console.log("To restart it, press Ctrl+C in the terminal where it is running, then run npm start again.\n")
       return
     }
-    console.error(`\nPort ${PORT} is in use by another program, so Cluely can't start:\n${portOwner(PORT)}`)
-    console.error("Stop that program (or a leftover Cluely terminal with Ctrl+C) and run npm start again.\n")
+    console.error(`\nPort ${PORT} is in use by another program, so Undertone can't start:\n${portOwner(PORT)}`)
+    console.error("Stop that program (or a leftover Undertone terminal with Ctrl+C) and run npm start again.\n")
     process.exitCode = 1
     return
   }

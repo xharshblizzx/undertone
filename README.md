@@ -1,4 +1,4 @@
-# free-cluely — Claude-powered interview copilot (macOS)
+# Undertone — Claude-powered interview copilot (macOS)
 
 A floating overlay that listens to your call, transcribes it on your Mac, and tells you what to
 say when you're asked a question. It also checks your own answers. A dashboard handles sessions,
@@ -20,8 +20,8 @@ key**. Speech-to-text runs locally with whisper.cpp, so no audio leaves your Mac
 ## Install (about 5 minutes)
 
 ```bash
-git clone https://github.com/xharshblizzx/free-cluely.git
-cd free-cluely
+git clone https://github.com/xharshblizzx/undertone.git
+cd undertone
 npm run setup
 ```
 
@@ -49,7 +49,7 @@ Log in when `claude` asks, then type `/exit`.
 npm start
 ```
 
-The dashboard opens. Click **Start Cluely** to begin a session: add the company, role, job
+The dashboard opens. Click **Start Undertone** to begin a session: add the company, role, job
 description, and resume, or click Quick start. The overlay appears on top of your screen.
 
 **First run only:** macOS asks for **Microphone** and **Screen Recording** permission. Screen
@@ -90,7 +90,7 @@ To stop the app, press `Ctrl+C` in the terminal.
 | It doesn't hear anything | Check that Screen Recording (for "Them") or Microphone (for "Me") is allowed for your terminal app in System Settings → Privacy & Security. Then restart with `npm start`. |
 | It hears, but no answers appear | Run `claude -p "hi"` in a terminal. If that fails, log in again with `claude`. |
 | `whisper model not found` warning | Run `npm run setup` again. |
-| "Cluely is already running" | It's already open. Press `Ctrl+C` in the terminal where it's running to restart it. |
+| "Undertone is already running" | It's already open. Press `Ctrl+C` in the terminal where it's running to restart it. |
 | `sandbox_extension_issue_file failed` lines | Harmless macOS noise from the dev build. You can ignore them. |
 | Electron missing / won't launch | `npm start` repairs it automatically. If it still fails, run `npm install`. |
 

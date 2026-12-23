@@ -24,10 +24,10 @@ export class ShortcutsHelper {
 
     globalShortcut.register("CommandOrControl+Shift+\\", () => {
       if (this.appState.sessionStore.isActive()) {
-        console.log("Stopping Cluely session (Shift+Cmd+\\)")
+        console.log("Stopping Undertone session (Shift+Cmd+\\)")
         this.appState.stopCluely()
       } else {
-        console.log("Starting Cluely session (Shift+Cmd+\\)")
+        console.log("Starting Undertone session (Shift+Cmd+\\)")
         this.appState.startCluely()
       }
     })

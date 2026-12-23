@@ -18,8 +18,8 @@
     "dist": "npm run app:build"
   },
   "build": {
-    "appId": "com.electron.meeting-notes",
-    "productName": "Meeting Notes Coder",
+    "appId": "com.xharshblizzx.undertone",
+    "productName": "Undertone",
     "files": [
       "dist/**/*",
       "dist-electron/**/*",

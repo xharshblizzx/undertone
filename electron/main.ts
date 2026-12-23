@@ -498,11 +498,11 @@ export class AppState {
 
 // Application initialization
 async function initializeApp() {
-  // One Cluely at a time. A second launch (e.g. `npm start` while it's already
+  // One Undertone at a time. A second launch (e.g. `npm start` while it's already
   // open) would otherwise run a full duplicate: two overlays, two listeners, and
   // double Claude calls. Instead it hands off to the running copy and exits.
   if (!app.requestSingleInstanceLock()) {
-    console.log("Cluely is already running — focusing the existing window.")
+    console.log("Undertone is already running — focusing the existing window.")
     app.quit()
     return
   }
@@ -540,7 +540,7 @@ async function initializeApp() {
       console.error("[main] setDisplayMediaRequestHandler not available:", err)
     }
 
-    // Create the floating overlay, then hide it — it appears on "Start Cluely".
+    // Create the floating overlay, then hide it — it appears on "Start Undertone".
     appState.createWindow()
     appState.hideMainWindow()
     // Drive overlay click-through from the real cursor position.
